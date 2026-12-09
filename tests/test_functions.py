@@ -156,3 +156,30 @@ def test_predict_survival_function_range(estimator_cls, toy_data_exponential):
     for fn in estimator.predict_survival_function(x):
         with pytest.raises(ValueError, match=r"x must be within \[[0-9.]+; [0-9.]+\]"):
             fn(t_bigger_max)
+
+
+class TestStepFunctionValidation:
+    @staticmethod
+    @pytest.mark.parametrize(
+        "x",
+        [
+            np.array([]),
+            np.array([2.0, 1.0, 3.0]),
+            np.array([1.0, 1.0, 2.0]),
+            np.array([1.0, np.nan]),
+            np.array([1.0, np.inf]),
+        ],
+    )
+    def test_invalid_x(x):
+        with pytest.raises(ValueError, match="x must be"):
+            StepFunction(x, np.ones_like(x, dtype=float))
+
+    @staticmethod
+    def test_invalid_domain():
+        with pytest.raises(ValueError, match="domain must be finite"):
+            StepFunction(np.array([1.0, 2.0]), np.array([0.5, 0.2]), domain=(2.0, 1.0))
+
+    @staticmethod
+    def test_empty_evaluation():
+        f = StepFunction(np.array([1.0, 2.0]), np.array([0.5, 0.2]))
+        assert_array_equal(f(np.array([])), np.empty(0))

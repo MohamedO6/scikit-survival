@@ -49,13 +49,22 @@ class StepFunction:
 
     def __init__(self, x, y, *, a=1.0, b=0.0, domain=(0, None)):
         check_consistent_length(x, y)
+        x = np.asarray(x)
+        if x.ndim != 1 or x.shape[0] == 0:
+            raise ValueError("x must be a non-empty 1D array")
+        if not np.isfinite(x).all():
+            raise ValueError("x must be finite")
+        if np.any(np.diff(x) <= 0):
+            raise ValueError("x must be in strictly ascending order")
         self.x = x
-        self.y = y
+        self.y = np.asarray(y)
         self.a = a
         self.b = b
         domain_lower = self.x[0] if domain[0] is None else domain[0]
         domain_upper = self.x[-1] if domain[1] is None else domain[1]
         self._domain = (float(domain_lower), float(domain_upper))
+        if not np.isfinite(self._domain).all() or self._domain[0] > self._domain[1]:
+            raise ValueError(f"domain must be finite with lower <= upper, but was {self._domain}")
 
     @property
     def domain(self):
@@ -95,6 +104,8 @@ class StepFunction:
             If ``x`` contains values outside the function's ``domain``.
         """
         x = np.atleast_1d(x)
+        if x.size == 0:
+            return np.empty(0, dtype=float)
         if not np.isfinite(x).all():
             raise ValueError("x must be finite")
         if np.min(x) < self._domain[0] or np.max(x) > self.domain[1]:
